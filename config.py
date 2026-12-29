@@ -23,8 +23,8 @@ MAX_PAGINAS = int(_float("MAX_PAGINAS", 60))    # teto de segurança; percorre T
 HISTORICO_PATH = os.getenv("HISTORICO_PATH", "historico.json")
 
 # --- Telegram (nunca hardcode; use env/secrets) ---
-TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN", "")
-CHAT_ID = os.getenv("CHAT_ID", "")
+TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN", "").strip()
+CHAT_ID = os.getenv("CHAT_ID", "").strip().strip('"').strip("'").strip()
 
 # --- Resumo Top N a cada rodada ---
 ENVIAR_TOP_N = os.getenv("ENVIAR_TOP_N", "1") == "1"
