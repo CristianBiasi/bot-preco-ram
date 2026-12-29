@@ -36,3 +36,5 @@ Nenhuma loja bloqueou `curl_cffi` localmente, então **nenhum fallback (Playwrig
 
 ## Top N
 A cada rodada o bot envia 1 mensagem com os TOP_N (5) menores preços (ENVIAR_TOP_N/TOP_N em config.py ou env), já com filtros e checagem de origem da Amazon; lojas que falharam aparecem no rodapé. Alertas de PRECO_ALVO continuam separados.
+
+O Top N só é enviado quando muda: o último Top fica em `historico.json` (chave `top_n`); a mensagem traz só itens NOVOS/BAIXOU/SUBIU (1ª execução envia todos).

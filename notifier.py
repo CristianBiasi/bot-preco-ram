@@ -25,20 +25,21 @@ def _resumir(titulo: str, limite: int = 70) -> str:
     return titulo if len(titulo) <= limite else titulo[: limite - 1].rstrip() + "…"
 
 
-def formatar_top(top: list, indisponiveis: list = None) -> str:
-    """Mensagem única com os N menores preços (HTML simples)."""
-    if top:
-        linhas = [f"🏆 <b>Top {len(top)} menores preços — DDR4 16GB (1x16, desktop)</b>", ""]
-        for i, p in enumerate(top, 1):
-            titulo = html.escape(_resumir(p.titulo))
-            linhas.append(f"{i}. <b>R$ {p.preco_pix:.2f}</b> — {html.escape(p.loja)}\n"
-                          f'   <a href="{html.escape(p.url, quote=True)}">{titulo}</a>')
-    else:
-        linhas = ["🏆 <b>Top menores preços — DDR4 16GB</b>", "", "Nenhum produto encontrado nesta rodada."]
+_ROTULO = {"NOVO": "🆕 NOVO no Top", "BAIXOU": "📉 BAIXOU", "SUBIU": "📈 SUBIU"}
+
+
+def formatar_top_mudancas(mudancas: list, indisponiveis: list = None, tamanho_top: int = 5) -> str:
+    """Mensagem só com os itens do Top que mudaram (HTML simples)."""
+    linhas = [f"🏆 <b>Atualização do Top {tamanho_top} — DDR4 16GB (1x16, desktop)</b>", ""]
+    for p, status, antes in mudancas:
+        rotulo = _ROTULO[status] + (f" {tamanho_top}" if status == "NOVO" else "")
+        preco = (f"R$ {antes:.2f} → <b>R$ {p.preco_pix:.2f}</b>" if antes is not None
+                 else f"<b>R$ {p.preco_pix:.2f}</b>")
+        linhas.append(f"{rotulo}: {preco} — {html.escape(p.loja)}\n"
+                      f'   <a href="{html.escape(p.url, quote=True)}">{html.escape(_resumir(p.titulo))}</a>')
     if indisponiveis:
         linhas += ["", "⚠️ Indisponíveis nesta rodada: " + ", ".join(html.escape(x) for x in indisponiveis)]
     return "\n".join(linhas)
-
 
 def enviar(texto: str) -> bool:
     if not config.TELEGRAM_TOKEN or not config.CHAT_ID:

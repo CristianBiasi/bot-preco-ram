@@ -62,6 +62,7 @@ def main(argv=None) -> int:
         else:
             log.error("alerta não enviado (%s); histórico não atualizado", p.url)
 
+    top_mudou = False
     if config.ENVIAR_TOP_N:
         top = []
         for p in ordenados:   # segue a lista até completar TOP_N, pulando importados da Amazon
@@ -70,13 +71,26 @@ def main(argv=None) -> int:
             if config.APENAS_NACIONAL and p.loja == "Amazon BR" and not eh_nacional(p.url):
                 continue
             top.append(p)
-        msg = notifier.formatar_top(top, indisponiveis)
-        if args.dry_run:
-            print("\n[DRY-RUN] TOP\n" + msg)
-        elif not notifier.enviar(msg):
-            log.error("mensagem Top %d não enviada", config.TOP_N)
+        if not top:
+            log.warning("Top %d vazio (nenhum produto válido); estado anterior mantido", config.TOP_N)
+        else:
+            mudancas = storage.comparar_top(historico.get(storage.CHAVE_TOP), top)
+            if not mudancas:
+                log.info("Top %d sem alterações", config.TOP_N)
+                print(f"Top {config.TOP_N} sem alterações") if args.dry_run else None
+            else:
+                # rodapé de lojas indisponíveis só entra porque a mensagem será realmente enviada
+                msg = notifier.formatar_top_mudancas(mudancas, indisponiveis, len(top))
+                if args.dry_run:
+                    print("\n[DRY-RUN] TOP (apenas alterações)\n" + msg)
+                elif notifier.enviar(msg):
+                    top_mudou = True
+                else:
+                    log.error("mensagem Top %d não enviada; estado anterior mantido", config.TOP_N)
+            if top_mudou:
+                historico[storage.CHAVE_TOP] = {p.url: p.preco_pix for p in top}
 
-    if not args.dry_run and alertas:
+    if not args.dry_run and (alertas or top_mudou):
         storage.salvar(historico)
     log.info("fim: %d candidatos, %d alertas (preço alvo R$ %.2f)%s", len(candidatos), alertas,
              config.PRECO_ALVO, " [dry-run]" if args.dry_run else "")
