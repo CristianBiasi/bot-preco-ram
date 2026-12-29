@@ -33,3 +33,6 @@ Nenhuma loja bloqueou `curl_cffi` localmente, então **nenhum fallback (Playwrig
   vendedor "Amazon Global" ou entrega > `PRAZO_MAX_ENTREGA_DIAS` (20) — o listing não indica importados. Falha na checagem = não alerta.
 - **Todas as páginas**: KaBuM! (`page_number=1..total`), Amazon (`page=1..última`), Pichau (`page=N` até vir vazia). Terabyte entrega tudo
   numa página só (91 cards, inclusive esgotados). Teto de segurança `MAX_PAGINAS=60`; página que falha após retries é logada como erro.
+
+## Top N
+A cada rodada o bot envia 1 mensagem com os TOP_N (5) menores preços (ENVIAR_TOP_N/TOP_N em config.py ou env), já com filtros e checagem de origem da Amazon; lojas que falharam aparecem no rodapé. Alertas de PRECO_ALVO continuam separados.

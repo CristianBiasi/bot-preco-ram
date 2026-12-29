@@ -21,11 +21,17 @@ def main(argv=None) -> int:
 
     historico = storage.carregar()
     candidatos = []
+    indisponiveis = []
     for cls in TODOS:
+        scraper = cls()
         try:
-            produtos = cls().scrape()
+            produtos = scraper.scrape()
         except Exception as e:  # defesa extra
             log.error("[%s] erro inesperado: %s", cls.loja, e)
+            produtos = []
+            scraper.falhou = True
+        if scraper.falhou:
+            indisponiveis.append(cls.loja)
             continue
         validos = [p for p in (filters.classificar(x) for x in produtos) if p]
         log.info("[%s] %d extraídos, %d DDR4 16GB em estoque", cls.loja, len(produtos), len(validos))
@@ -39,7 +45,9 @@ def main(argv=None) -> int:
     for p in candidatos:   # dedupe por URL (anúncios repetidos), mantém o menor preço
         if p.url not in unicos or p.preco_pix < unicos[p.url].preco_pix:
             unicos[p.url] = p
-    for p in sorted(unicos.values(), key=lambda x: x.preco_pix):
+    ordenados = sorted(unicos.values(), key=lambda x: x.preco_pix)
+
+    for p in ordenados:
         ultimo = historico.get(p.url)
         if not filters.deve_alertar(p, ultimo):
             continue
@@ -53,6 +61,20 @@ def main(argv=None) -> int:
             storage.registrar(historico, p)
         else:
             log.error("alerta não enviado (%s); histórico não atualizado", p.url)
+
+    if config.ENVIAR_TOP_N:
+        top = []
+        for p in ordenados:   # segue a lista até completar TOP_N, pulando importados da Amazon
+            if len(top) >= config.TOP_N:
+                break
+            if config.APENAS_NACIONAL and p.loja == "Amazon BR" and not eh_nacional(p.url):
+                continue
+            top.append(p)
+        msg = notifier.formatar_top(top, indisponiveis)
+        if args.dry_run:
+            print("\n[DRY-RUN] TOP\n" + msg)
+        elif not notifier.enviar(msg):
+            log.error("mensagem Top %d não enviada", config.TOP_N)
 
     if not args.dry_run and alertas:
         storage.salvar(historico)

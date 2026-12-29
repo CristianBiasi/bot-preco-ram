@@ -21,6 +21,25 @@ def formatar(p: Produto, anterior: float = None) -> str:
     return "\n".join(linhas)
 
 
+def _resumir(titulo: str, limite: int = 70) -> str:
+    return titulo if len(titulo) <= limite else titulo[: limite - 1].rstrip() + "…"
+
+
+def formatar_top(top: list, indisponiveis: list = None) -> str:
+    """Mensagem única com os N menores preços (HTML simples)."""
+    if top:
+        linhas = [f"🏆 <b>Top {len(top)} menores preços — DDR4 16GB (1x16, desktop)</b>", ""]
+        for i, p in enumerate(top, 1):
+            titulo = html.escape(_resumir(p.titulo))
+            linhas.append(f"{i}. <b>R$ {p.preco_pix:.2f}</b> — {html.escape(p.loja)}\n"
+                          f'   <a href="{html.escape(p.url, quote=True)}">{titulo}</a>')
+    else:
+        linhas = ["🏆 <b>Top menores preços — DDR4 16GB</b>", "", "Nenhum produto encontrado nesta rodada."]
+    if indisponiveis:
+        linhas += ["", "⚠️ Indisponíveis nesta rodada: " + ", ".join(html.escape(x) for x in indisponiveis)]
+    return "\n".join(linhas)
+
+
 def enviar(texto: str) -> bool:
     if not config.TELEGRAM_TOKEN or not config.CHAT_ID:
         log.error("TELEGRAM_TOKEN/CHAT_ID não definidos; alerta não enviado")

@@ -1,3 +1,4 @@
+from functools import lru_cache
 from typing import List
 
 from bs4 import BeautifulSoup
@@ -44,6 +45,7 @@ _MESES = {"janeiro": 1, "fevereiro": 2, "março": 3, "marco": 3, "abril": 4, "ma
           "julho": 7, "agosto": 8, "setembro": 9, "outubro": 10, "novembro": 11, "dezembro": 12}
 
 
+@lru_cache(maxsize=None)   # mesma URL (alerta + Top N) é checada uma vez por rodada
 def eh_nacional(url: str) -> bool:
     """Checa a página do produto (só chamada p/ candidatos a alerta).
     Importado se: vendedor 'Amazon Global' ou prazo de entrega > PRAZO_MAX_ENTREGA_DIAS.

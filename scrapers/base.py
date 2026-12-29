@@ -45,6 +45,7 @@ class Scraper:
     url = ""
 
     def __init__(self):
+        self.falhou = False   # True se a loja deu erro/bloqueio/0 produtos nesta rodada
         self.session = requests.Session(impersonate=config.IMPERSONATE)
 
     def fetch(self, url: Optional[str] = None) -> str:
@@ -77,9 +78,11 @@ class Scraper:
             produtos = self._coletar()
             log.info("[%s] %d produtos extraídos", self.loja, len(produtos))
             if not produtos:
+                self.falhou = True
                 log.warning("[%s] 0 produtos — layout mudou ou bloqueio silencioso?", self.loja)
             return produtos
         except Exception as e:
+            self.falhou = True
             log.error("[%s] FALHOU: %s: %s", self.loja, type(e).__name__, e)
             return []
 
