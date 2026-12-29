@@ -1,0 +1,62 @@
+"""Orquestrador: scrapers -> filtros -> histórico -> Telegram."""
+import argparse
+import logging
+import sys
+
+import config
+import filters
+import notifier
+import storage
+from scrapers import TODOS
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dry-run", action="store_true",
+                    help="mostra alertas no terminal; não envia Telegram nem grava histórico")
+    args = ap.parse_args(argv)
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    log = logging.getLogger("main")
+
+    historico = storage.carregar()
+    candidatos = []
+    for cls in TODOS:
+        try:
+            produtos = cls().scrape()
+        except Exception as e:  # defesa extra
+            log.error("[%s] erro inesperado: %s", cls.loja, e)
+            continue
+        validos = [p for p in (filters.classificar(x) for x in produtos) if p]
+        log.info("[%s] %d extraídos, %d DDR4 16GB em estoque", cls.loja, len(produtos), len(validos))
+        if validos:
+            log.info("[%s] menor preço: R$ %.2f (%s)", cls.loja, min(p.preco_pix for p in validos),
+                     min(validos, key=lambda p: p.preco_pix).titulo[:60])
+        candidatos += validos
+
+    alertas = 0
+    unicos = {}
+    for p in candidatos:   # dedupe por URL (anúncios repetidos), mantém o menor preço
+        if p.url not in unicos or p.preco_pix < unicos[p.url].preco_pix:
+            unicos[p.url] = p
+    for p in sorted(unicos.values(), key=lambda x: x.preco_pix):
+        ultimo = historico.get(p.url)
+        if not filters.deve_alertar(p, ultimo):
+            continue
+        alertas += 1
+        msg = notifier.formatar(p, ultimo["preco"] if ultimo else None)
+        if args.dry_run:
+            print("\n[DRY-RUN] ALERTA\n" + msg)
+        elif notifier.enviar(msg):
+            storage.registrar(historico, p)
+        else:
+            log.error("alerta não enviado (%s); histórico não atualizado", p.url)
+
+    if not args.dry_run and alertas:
+        storage.salvar(historico)
+    log.info("fim: %d candidatos, %d alertas (preço alvo R$ %.2f)%s", len(candidatos), alertas,
+             config.PRECO_ALVO, " [dry-run]" if args.dry_run else "")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

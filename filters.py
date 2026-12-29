@@ -1,0 +1,66 @@
+"""Normalização de preço e filtros DDR4 16GB."""
+import re
+from typing import Optional
+
+import config
+from models import Produto
+
+_NAO_RAM = ("placa-mãe", "placa mãe", "placa-mae", "placa mae", "motherboard", "adaptador", "ssd",
+            "cartão de memória", "cartao de memoria", "pen drive", "pendrive", "micro sd", "microsd",
+            "nvme", "hd ", "processador", "placa de vídeo", "placa de video", "notebook gamer",
+            "cabo", "dissipador", "cooler")
+_EH_RAM = re.compile(r"mem[óo]ria|\bram\b|dimm|udimm", re.I)
+_NOTEBOOK = ("so-dimm", "sodimm", "so dimm", "notebook", "laptop")
+_KIT = re.compile(r"(\d)\s*x\s*(\d{1,2})\s*gb", re.I)
+_GB = re.compile(r"(\d{1,3})\s*gb", re.I)
+
+
+def normalizar_preco(valor) -> Optional[float]:
+    if valor is None:
+        return None
+    if isinstance(valor, (int, float)):
+        return round(float(valor), 2)
+    from scrapers.base import parse_preco
+    return parse_preco(str(valor))
+
+
+def detectar_kit(titulo: str) -> Optional[str]:
+    """Retorna '1x16gb' / '2x8gb' se totalizar 16GB, senão None."""
+    m = _KIT.search(titulo)
+    if m:
+        n, cap = int(m.group(1)), int(m.group(2))
+        if n * cap != 16:
+            return None
+        return f"{n}x{cap}gb" if (n, cap) in ((1, 16), (2, 8)) else None
+    m = _GB.search(titulo)
+    if m and int(m.group(1)) == 16:
+        return "1x16gb"
+    return None
+
+
+def classificar(p: Produto) -> Optional[Produto]:
+    """Devolve o produto classificado (kit/tipo) ou None se não passa nos filtros."""
+    t = p.titulo.lower()
+    if not p.disponivel or not p.preco_pix or p.preco_pix <= 0:
+        return None
+    if not _EH_RAM.search(t) or any(x in t for x in _NAO_RAM):
+        return None
+    if "ddr4" not in t.replace(" ", "").replace("-", ""):
+        return None
+    kit = detectar_kit(p.titulo)
+    if not kit:
+        return None
+    p.kit = kit
+    p.tipo = "notebook" if any(k in t for k in _NOTEBOOK) else "desktop"
+    return p
+
+
+def deve_alertar(p: Produto, ultimo: Optional[dict]) -> bool:
+    """preço <= alvo E (novo OU queda >= R$15 ou 3% sobre o último alerta)."""
+    if p.preco_pix > config.PRECO_ALVO:
+        return False
+    if not ultimo:
+        return True
+    anterior = ultimo["preco"]
+    queda = anterior - p.preco_pix
+    return queda >= config.QUEDA_MINIMA_REAIS or queda >= anterior * config.QUEDA_MINIMA_PERCENT / 100
