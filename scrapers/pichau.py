@@ -1,10 +1,8 @@
-import logging
 import re
 from typing import List
 
 from bs4 import BeautifulSoup
 
-import config
 from models import Produto
 from scrapers.base import Scraper, parse_preco
 
@@ -31,14 +29,5 @@ class Pichau(Scraper):
         return out
 
     def _coletar(self) -> List[Produto]:
-        out = self.parse(self.fetch())
-        for pg in range(2, config.MAX_PAGINAS + 1):
-            try:
-                novos = self.parse(self.fetch(f"{self.url}&page={pg}"))
-            except Exception as e:
-                logging.getLogger("scraper").warning("[Pichau] página %d falhou: %s", pg, e)
-                break
-            if not novos:
-                break
-            out += novos
-        return out
+        # sem total de páginas no HTML: segue até vir página vazia/repetida
+        return self.paginar(lambda pg: self.url if pg == 1 else f"{self.url}&page={pg}")

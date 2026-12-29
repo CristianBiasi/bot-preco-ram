@@ -27,3 +27,9 @@ Nenhuma loja bloqueou `curl_cffi` localmente, então **nenhum fallback (Playwrig
   via `curl_cffi` (`proxies=`); Playwright só se a loja passar a exigir JS.
 - Seletores da Pichau usam classes MUI com hash (casamos pelo sufixo `price_vista`/`price_total`); se mudarem, `0 produtos` aparece no log.
 - Amazon mistura anúncios patrocinados; títulos de vendedores terceiros podem ser imprecisos.
+## Escopo e paginação
+- Só **desktop** (exclui SO-DIMM/notebook), só **1x16GB** (exclui kit 2x8) — `APENAS_DESKTOP`, `APENAS_1X16` (env `0` desativa).
+- **Compra nacional**: KaBuM!/Terabyte/Pichau são lojas BR. Na Amazon, antes de alertar o bot abre a página do produto e descarta
+  vendedor "Amazon Global" ou entrega > `PRAZO_MAX_ENTREGA_DIAS` (20) — o listing não indica importados. Falha na checagem = não alerta.
+- **Todas as páginas**: KaBuM! (`page_number=1..total`), Amazon (`page=1..última`), Pichau (`page=N` até vir vazia). Terabyte entrega tudo
+  numa página só (91 cards, inclusive esgotados). Teto de segurança `MAX_PAGINAS=60`; página que falha após retries é logada como erro.

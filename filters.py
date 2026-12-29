@@ -50,8 +50,13 @@ def classificar(p: Produto) -> Optional[Produto]:
     kit = detectar_kit(p.titulo)
     if not kit:
         return None
+    tipo = "notebook" if any(k in t for k in _NOTEBOOK) else "desktop"
+    if config.APENAS_DESKTOP and tipo != "desktop":
+        return None
+    if config.APENAS_1X16 and kit != "1x16gb":
+        return None
     p.kit = kit
-    p.tipo = "notebook" if any(k in t for k in _NOTEBOOK) else "desktop"
+    p.tipo = tipo
     return p
 
 

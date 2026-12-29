@@ -85,3 +85,27 @@ class Scraper:
 
     def _coletar(self) -> List[Produto]:
         return self.parse(self.fetch())
+
+    def paginar(self, url_da_pagina, primeira_html: str = None, ultima: int = None) -> List[Produto]:
+        """Percorre TODAS as páginas (1..ultima, ou até vir vazia/repetida), com teto MAX_PAGINAS.
+        Falha numa página => retry (fetch) e, se persistir, log de erro e segue com o que tem."""
+        out, vistos = [], set()
+        limite = min(ultima or config.MAX_PAGINAS, config.MAX_PAGINAS)
+        pg = 1
+        while pg <= limite:
+            try:
+                html = primeira_html if (pg == 1 and primeira_html) else self.fetch(url_da_pagina(pg))
+                novos = [p for p in self.parse(html) if p.url not in vistos]
+            except Exception as e:
+                log.error("[%s] página %d falhou (%s) — ofertas dessa página podem ter sido perdidas", self.loja, pg, e)
+                if pg == 1:
+                    raise
+                pg += 1
+                continue
+            if not novos:
+                break
+            vistos.update(p.url for p in novos)
+            out += novos
+            pg += 1
+        log.info("[%s] %d páginas percorridas", self.loja, pg - 1)
+        return out

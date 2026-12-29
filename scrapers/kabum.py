@@ -2,7 +2,6 @@ import json
 import re
 from typing import List
 
-import config
 from models import Produto
 from scrapers.base import Scraper
 
@@ -34,13 +33,5 @@ class Kabum(Scraper):
 
     def _coletar(self) -> List[Produto]:
         html = self.fetch()
-        total = self._dados(html).get("pagination", {}).get("total", 1)
-        out = self.parse(html)
-        for pg in range(2, min(total, config.MAX_PAGINAS) + 1):
-            try:
-                out += self.parse(self.fetch(f"{BASE}?page_number={pg}"))
-            except Exception as e:  # página extra falhou: mantém o que já temos
-                import logging
-                logging.getLogger("scraper").warning("[KaBuM!] página %d falhou: %s", pg, e)
-                break
-        return out
+        total = int(self._dados(html).get("pagination", {}).get("total") or 1)
+        return self.paginar(lambda pg: f"{BASE}?page_number={pg}", html, ultima=total)

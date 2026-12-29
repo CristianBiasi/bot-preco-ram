@@ -1,4 +1,4 @@
-﻿import os
+import os
 
 
 def _float(nome: str, padrao: float) -> float:
@@ -9,7 +9,7 @@ def _float(nome: str, padrao: float) -> float:
 
 
 # --- Regras de alerta ---
-PRECO_ALVO = _float("PRECO_ALVO", 700.0)       # R$ - alerta se preÃ§o <= alvo
+PRECO_ALVO = _float("PRECO_ALVO", 700.0)       # R$ - alerta se preço <= alvo
 QUEDA_MINIMA_REAIS = _float("QUEDA_MINIMA_REAIS", 15.0)
 QUEDA_MINIMA_PERCENT = _float("QUEDA_MINIMA_PERCENT", 3.0)
 
@@ -17,7 +17,7 @@ QUEDA_MINIMA_PERCENT = _float("QUEDA_MINIMA_PERCENT", 3.0)
 TIMEOUT = int(_float("HTTP_TIMEOUT", 30))
 RETRIES = int(_float("HTTP_RETRIES", 3))
 IMPERSONATE = os.getenv("IMPERSONATE", "chrome")
-MAX_PAGINAS = int(_float("MAX_PAGINAS", 3))     # pÃ¡ginas por loja (KaBuM!/Pichau)
+MAX_PAGINAS = int(_float("MAX_PAGINAS", 60))    # teto de segurança; percorre TODAS as páginas até acabar
 
 # --- Armazenamento ---
 HISTORICO_PATH = os.getenv("HISTORICO_PATH", "historico.json")
@@ -25,3 +25,9 @@ HISTORICO_PATH = os.getenv("HISTORICO_PATH", "historico.json")
 # --- Telegram (nunca hardcode; use env/secrets) ---
 TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN", "")
 CHAT_ID = os.getenv("CHAT_ID", "")
+
+# --- Escopo da busca ---
+APENAS_DESKTOP = os.getenv("APENAS_DESKTOP", "1") == "1"   # exclui SO-DIMM/notebook
+APENAS_1X16 = os.getenv("APENAS_1X16", "1") == "1"         # só pente único 1x16GB (exclui kit 2x8)
+APENAS_NACIONAL = os.getenv("APENAS_NACIONAL", "1") == "1" # exclui importados (Amazon Global / envio do exterior)
+PRAZO_MAX_ENTREGA_DIAS = int(_float("PRAZO_MAX_ENTREGA_DIAS", 20))  # entrega > N dias => tratado como importado

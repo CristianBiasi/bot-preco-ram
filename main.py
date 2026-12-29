@@ -8,6 +8,7 @@ import filters
 import notifier
 import storage
 from scrapers import TODOS
+from scrapers.amazon import eh_nacional
 
 
 def main(argv=None) -> int:
@@ -41,6 +42,8 @@ def main(argv=None) -> int:
     for p in sorted(unicos.values(), key=lambda x: x.preco_pix):
         ultimo = historico.get(p.url)
         if not filters.deve_alertar(p, ultimo):
+            continue
+        if config.APENAS_NACIONAL and p.loja == "Amazon BR" and not eh_nacional(p.url):
             continue
         alertas += 1
         msg = notifier.formatar(p, ultimo["preco"] if ultimo else None)
