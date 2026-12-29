@@ -1,5 +1,6 @@
 """Normalização de preço e filtros DDR4 16GB."""
 import re
+import unicodedata
 from typing import Optional
 
 import config
@@ -10,9 +11,19 @@ _NAO_RAM = ("placa-mãe", "placa mãe", "placa-mae", "placa mae", "motherboard",
             "nvme", "hd ", "processador", "placa de vídeo", "placa de video", "notebook gamer",
             "cabo", "dissipador", "cooler")
 _EH_RAM = re.compile(r"mem[óo]ria|\bram\b|dimm|udimm", re.I)
-_NOTEBOOK = ("so-dimm", "sodimm", "so dimm", "notebook", "laptop")
+_NOTEBOOK = re.compile(r"so[\s-]?dimm|notebook|laptop|\bnote\b|so\d{2}", re.I)
+_SERVIDOR = re.compile(r"\brdimm\b|\becc\b|\blrdmm\b|\blrdimm\b|registrad[ao]|registered|para\s+servidor|\bserver\b", re.I)
 _KIT = re.compile(r"(\d)\s*x\s*(\d{1,2})\s*gb", re.I)
 _GB = re.compile(r"(\d{1,3})\s*gb", re.I)
+
+
+def _normalizar_texto(texto: str) -> str:
+    """Converte para minúsculas, remove acentos e normaliza espaços (inclusive \\xa0)."""
+    sem_acentos = "".join(
+        ch for ch in unicodedata.normalize("NFKD", texto or "")
+        if not unicodedata.combining(ch)
+    )
+    return re.sub(r"\s+", " ", sem_acentos.replace("\xa0", " ")).strip().lower()
 
 
 def normalizar_preco(valor) -> Optional[float]:
@@ -40,17 +51,17 @@ def detectar_kit(titulo: str) -> Optional[str]:
 
 def classificar(p: Produto) -> Optional[Produto]:
     """Devolve o produto classificado (kit/tipo) ou None se não passa nos filtros."""
-    t = p.titulo.lower()
+    t = _normalizar_texto(p.titulo)
     if not p.disponivel or not p.preco_pix or p.preco_pix <= 0:
         return None
-    if not _EH_RAM.search(t) or any(x in t for x in _NAO_RAM):
+    if not _EH_RAM.search(t) or any(x in t for x in _NAO_RAM) or _SERVIDOR.search(t):
         return None
     if "ddr4" not in t.replace(" ", "").replace("-", ""):
         return None
-    kit = detectar_kit(p.titulo)
+    kit = detectar_kit(t)
     if not kit:
         return None
-    tipo = "notebook" if any(k in t for k in _NOTEBOOK) else "desktop"
+    tipo = "notebook" if _NOTEBOOK.search(t) else "desktop"
     if config.APENAS_DESKTOP and tipo != "desktop":
         return None
     if config.APENAS_1X16 and kit != "1x16gb":

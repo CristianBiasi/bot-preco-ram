@@ -35,14 +35,15 @@ CHAVE_TOP = "top_n"   # {url: preco_pix} do último Top N enviado
 
 
 def comparar_top(anterior, top: list) -> list:
-    """Devolve [(produto, status, preco_anterior)] só dos itens alterados.
-    status: 'NOVO', 'BAIXOU' ou 'SUBIU'. Sem estado anterior (1ª execução): todos como 'NOVO'."""
+    """Devolve [(posicao, produto, status, preco_anterior)] só dos itens alterados.
+    posicao é 1-based no ranking atual. status: 'NOVO', 'BAIXOU' ou 'SUBIU'.
+    Sem estado anterior (1ª execução): todos como 'NOVO'."""
     anterior = anterior or {}
     mudancas = []
-    for p in top:
+    for pos, p in enumerate(top, 1):
         antes = anterior.get(p.url)
         if antes is None:
-            mudancas.append((p, "NOVO", None))
+            mudancas.append((pos, p, "NOVO", None))
         elif abs(antes - p.preco_pix) >= 0.005:
-            mudancas.append((p, "BAIXOU" if p.preco_pix < antes else "SUBIU", antes))
+            mudancas.append((pos, p, "BAIXOU" if p.preco_pix < antes else "SUBIU", antes))
     return mudancas

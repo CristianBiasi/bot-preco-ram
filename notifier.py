@@ -26,17 +26,19 @@ def _resumir(titulo: str, limite: int = 70) -> str:
     return titulo if len(titulo) <= limite else titulo[: limite - 1].rstrip() + "…"
 
 
-_ROTULO = {"NOVO": "🆕 NOVO no Top", "BAIXOU": "📉 BAIXOU", "SUBIU": "📈 SUBIU"}
+_ROTULO = {"NOVO": "🆕", "BAIXOU": "📉 BAIXOU", "SUBIU": "📈 SUBIU"}
 
 
 def formatar_top_mudancas(mudancas: list, indisponiveis: list = None, tamanho_top: int = 5) -> str:
-    """Mensagem só com os itens do Top que mudaram (HTML simples)."""
-    linhas = [f"🏆 <b>Atualização do Top {tamanho_top} — DDR4 16GB (1x16, desktop)</b>", ""]
-    for p, status, antes in mudancas:
-        rotulo = _ROTULO[status] + (f" {tamanho_top}" if status == "NOVO" else "")
-        preco = (f"R$ {antes:.2f} → <b>R$ {p.preco_pix:.2f}</b>" if antes is not None
-                 else f"<b>R$ {p.preco_pix:.2f}</b>")
-        linhas.append(f"{rotulo}: {preco} — {html.escape(p.loja)}\n"
+    """Mensagem só com os itens do Top que mudaram, mantendo a posição real (#1..#N)."""
+    linhas = [f"🏆 <b>Top {tamanho_top} — DDR4 16GB (1x16, desktop)</b>", ""]
+    for pos, p, status, antes in mudancas:
+        if status == "NOVO":
+            cabecalho = f"#{pos} 🆕 <b>R$ {p.preco_pix:.2f}</b> — {html.escape(p.loja)}"
+        else:
+            cabecalho = (f"#{pos} • {_ROTULO[status]}: R$ {antes:.2f} → "
+                         f"<b>R$ {p.preco_pix:.2f}</b> — {html.escape(p.loja)}")
+        linhas.append(f"{cabecalho}\n"
                       f'   <a href="{html.escape(p.url, quote=True)}">{html.escape(_resumir(p.titulo))}</a>')
     if indisponiveis:
         linhas += ["", "⚠️ Indisponíveis nesta rodada: " + ", ".join(html.escape(x) for x in indisponiveis)]
