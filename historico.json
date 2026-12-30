@@ -1,9 +1,15 @@
 {
+  "https://www.amazon.com.br/dp/B0HL7DHNZ6": {
+    "data": "2026-12-30T06:58:15+00:00",
+    "loja": "Amazon BR",
+    "preco": 439.33,
+    "titulo": "16GB DDR4 RAM Memória de Desktop de Alto Desempenho (4GB)"
+  },
   "top_n": {
-    "https://www.amazon.com.br/dp/B019FRBCQE": 854.99,
-    "https://www.amazon.com.br/dp/B0G2KLT622": 899.0,
     "https://www.amazon.com.br/dp/B0H5FSWG8Y": 807.49,
     "https://www.amazon.com.br/dp/B0H5KQJ5SY": 807.49,
-    "https://www.amazon.com.br/dp/B0H9988NWD": 898.13
+    "https://www.amazon.com.br/dp/B0HL7DHNZ6": 439.33,
+    "https://www.terabyteshop.com.br/produto/40282/memoria-ddr4-rise-mode-z-16gb-3200mhz-preto-rm-d4-16g-3200z": 769.99,
+    "https://www.terabyteshop.com.br/produto/45196/memoria-gamer-ddr4-synex-frame-rgb-d4-onyx-16gb-3200mhz-cl22-preto-sx-fr4r-16-3200-bk-c22": 799.99
   }
 }
