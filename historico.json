@@ -128,10 +128,10 @@
       "2026-12-31": 989.99
     },
     "https://www.kabum.com.br/produto/1078362/memoria-patriot-viper-elite-ii-16gb-3200mhz-ddr4-cl18-vermelho-e-preto-pve2416g320c8": {
-      "2026-12-31": 1061.1
+      "2026-12-31": 935.99
     },
     "https://www.kabum.com.br/produto/1078532/memoria-pcyes-rgb-16gb-3200mhz-ddr4-cl16-udimm-preto-pm163200d4br": {
-      "2026-12-31": 1179.99
+      "2026-12-31": 1129.99
     },
     "https://www.terabyteshop.com.br/produto/40282/memoria-ddr4-rise-mode-z-16gb-3200mhz-preto-rm-d4-16g-3200z": {
       "2026-12-31": 849.99
@@ -171,10 +171,14 @@
     },
     "https://www.kabum.com.br/produto/1078362/memoria-patriot-viper-elite-ii-16gb-3200mhz-ddr4-cl18-vermelho-e-preto-pve2416g320c8": {
       "loja": "KaBuM!",
-      "preco": 1061.1
+      "preco": 935.99
     }
   },
   "top_n": {
+    "https://www.amazon.com.br/dp/B0FN8GRNJ5": {
+      "loja": "Amazon BR",
+      "preco": 930.4
+    },
     "https://www.amazon.com.br/dp/B0G2KLT622": {
       "loja": "Amazon BR",
       "preco": 899.0
@@ -182,6 +186,14 @@
     "https://www.amazon.com.br/dp/B0H51C75FN": {
       "loja": "Amazon BR",
       "preco": 902.49
+    },
+    "https://www.amazon.com.br/dp/B0HVQWGVM7": {
+      "loja": "Amazon BR",
+      "preco": 989.99
+    },
+    "https://www.kabum.com.br/produto/1078362/memoria-patriot-viper-elite-ii-16gb-3200mhz-ddr4-cl18-vermelho-e-preto-pve2416g320c8": {
+      "loja": "KaBuM!",
+      "preco": 935.99
     },
     "https://www.terabyteshop.com.br/produto/40282/memoria-ddr4-rise-mode-z-16gb-3200mhz-preto-rm-d4-16g-3200z": {
       "loja": "Terabyte",
