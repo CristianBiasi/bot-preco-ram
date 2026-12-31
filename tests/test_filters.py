@@ -73,13 +73,17 @@ def test_top_sempre_completo_com_posicao_e_status():
     itens = storage.comparar_top(anterior, top)
     assert [(pos, st) for pos, _, st, _ in itens] == [
         (1, "IGUAL"), (2, "BAIXOU"), (3, "IGUAL"), (4, "NOVO"), (5, "SUBIU")]
-    msg = notifier.formatar_tops([("Top 5 menores preços", itens)], ["Pichau"])
+    msg = notifier.formatar_tops([("Top 5 menores preços", itens)], ["Pichau (HTTP 403)"], 4)
     for pos in range(1, 6):          # todas as 5 posições aparecem sempre
         assert f"#{pos} " in msg
     assert "#2 • 📉 BAIXOU: R$ 800.00 → <b>R$ 770.00</b>" in msg
     assert "#4 🆕 <b>R$ 790.00</b>" in msg
     assert "#5 • 📈 SUBIU: R$ 790.00 → <b>R$ 800.00</b>" in msg
-    assert "Indisponíveis nesta rodada: Pichau" in msg
+    assert "3/4 lojas acessadas — Indisponíveis nesta rodada: Pichau (HTTP 403)" in msg
+    ok = notifier.formatar_tops([("Top", itens)], [], 4)
+    assert "✅ Todas as lojas acessadas (4/4)" in ok
+    parcial = notifier.formatar_tops([("Top", itens)], [], 4, ["KaBuM! (2 pág.)"])
+    assert "Cobertura parcial" in parcial and "KaBuM! (2 pág.)" in parcial
     # 1ª execução: todos NOVO
     assert all(st == "NOVO" for _, _, st, _ in storage.comparar_top(None, top))
 

@@ -46,6 +46,8 @@ class Scraper:
 
     def __init__(self):
         self.falhou = False   # True se a loja deu erro/bloqueio/0 produtos nesta rodada
+        self.motivo = ""      # motivo curto da falha (aviso no Telegram)
+        self.paginas_falhas = 0   # páginas extras que falharam (cobertura parcial)
         self.session = requests.Session(impersonate=config.IMPERSONATE)
 
     def fetch(self, url: Optional[str] = None) -> str:
@@ -79,10 +81,12 @@ class Scraper:
             log.info("[%s] %d produtos extraídos", self.loja, len(produtos))
             if not produtos:
                 self.falhou = True
+                self.motivo = "0 produtos (layout mudou ou bloqueio)"
                 log.warning("[%s] 0 produtos — layout mudou ou bloqueio silencioso?", self.loja)
             return produtos
         except Exception as e:
             self.falhou = True
+            self.motivo = f"{type(e).__name__}: {e}"[:80]
             log.error("[%s] FALHOU: %s: %s", self.loja, type(e).__name__, e)
             return []
 
@@ -100,6 +104,7 @@ class Scraper:
                 html = primeira_html if (pg == 1 and primeira_html) else self.fetch(url_da_pagina(pg))
                 novos = [p for p in self.parse(html) if p.url not in vistos]
             except Exception as e:
+                self.paginas_falhas += 1
                 log.error("[%s] página %d falhou (%s) — ofertas dessa página podem ter sido perdidas", self.loja, pg, e)
                 if pg == 1:
                     raise

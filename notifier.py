@@ -38,7 +38,7 @@ def _linha_item(pos: int, p: Produto, status: str, antes) -> str:
     return (f"{cab}\n   <a href=\"{html.escape(p.url, quote=True)}\">{html.escape(_resumir(p.titulo))}</a>")
 
 
-def formatar_tops(secoes: list, indisponiveis: list = None) -> str:
+def formatar_tops(secoes: list, indisponiveis: list = None, total_lojas: int = None, parciais: list = None) -> str:
     """secoes: [(titulo, [(pos, produto, status, antes)])]. Sempre lista completa, com posição real."""
     linhas = []
     for titulo, itens in secoes:
@@ -49,8 +49,16 @@ def formatar_tops(secoes: list, indisponiveis: list = None) -> str:
             linhas.append("Nenhum produto encontrado nesta rodada.")
         for pos, p, status, antes in itens:
             linhas.append(_linha_item(pos, p, status, antes))
-    if indisponiveis:
-        linhas += ["", "⚠️ Indisponíveis nesta rodada: " + ", ".join(html.escape(x) for x in indisponiveis)]
+    falhas = indisponiveis or []
+    total = total_lojas if total_lojas is not None else None
+    linhas.append("")
+    if falhas:
+        ok = f"{total - len(falhas)}/{total} lojas acessadas — " if total else ""
+        linhas.append("⚠️ " + ok + "Indisponíveis nesta rodada: " + ", ".join(html.escape(x) for x in falhas))
+    else:
+        linhas.append(f"✅ Todas as lojas acessadas ({total}/{total})" if total else "✅ Todas as lojas acessadas")
+    if parciais:
+        linhas.append("ℹ️ Cobertura parcial (páginas com erro): " + ", ".join(html.escape(x) for x in parciais))
     return "\n".join(linhas)
 
 

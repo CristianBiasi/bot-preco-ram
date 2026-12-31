@@ -38,6 +38,7 @@ def main(argv=None) -> int:
     historico = storage.carregar()
     candidatos = []
     indisponiveis = []
+    parciais = []
     for cls in TODOS:
         scraper = cls()
         try:
@@ -47,8 +48,10 @@ def main(argv=None) -> int:
             produtos = []
             scraper.falhou = True
         if scraper.falhou:
-            indisponiveis.append(cls.loja)
+            indisponiveis.append(f"{cls.loja} ({scraper.motivo})" if scraper.motivo else cls.loja)
             continue
+        if scraper.paginas_falhas:
+            parciais.append(f"{cls.loja} ({scraper.paginas_falhas} pág.)")
         validos = [p for p in (filters.classificar(x) for x in produtos) if p]
         log.info("[%s] %d extraídos, %d válidos (DDR4 16GB %s)", cls.loja, len(produtos), len(validos),
                  f"{config.FREQUENCIA_MHZ}MHz" if config.APENAS_FREQUENCIA else "")
@@ -112,6 +115,11 @@ def main(argv=None) -> int:
         top_marcas = _selecionar(ordenados, config.TOP_N, lambda p: bool(p.marca))
         if not top_geral:
             log.warning("Top %d vazio (nenhum produto válido); estado anterior mantido", config.TOP_N)
+            msg = notifier.formatar_tops([("Top menores preços", [])], indisponiveis, len(TODOS), parciais)
+            if args.dry_run:
+                print("\n[DRY-RUN] TOP (vazio)\n" + msg)
+            else:
+                notifier.enviar(msg)   # avisa o status das lojas; estado do Top não é alterado
         else:
             secoes = [
                 (f"Top {len(top_geral)} menores preços", storage.comparar_top(
@@ -119,7 +127,7 @@ def main(argv=None) -> int:
                 (f"Top {config.TOP_N} melhores marcas ({', '.join(config.MARCAS_NOMES)})", storage.comparar_top(
                     historico.get(storage.CHAVE_TOP_MARCAS), top_marcas)),
             ]
-            msg = notifier.formatar_tops(secoes, indisponiveis)
+            msg = notifier.formatar_tops(secoes, indisponiveis, len(TODOS), parciais)
             if args.dry_run:
                 print("\n[DRY-RUN] TOP\n" + msg)
             elif notifier.enviar(msg):
