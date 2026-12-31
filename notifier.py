@@ -26,22 +26,42 @@ def _resumir(titulo: str, limite: int = 70) -> str:
     return titulo if len(titulo) <= limite else titulo[: limite - 1].rstrip() + "…"
 
 
-_ROTULO = {"NOVO": "🆕", "BAIXOU": "📉 BAIXOU", "SUBIU": "📈 SUBIU"}
+def _linha_item(pos: int, p: Produto, status: str, antes) -> str:
+    loja = html.escape(p.loja)
+    if status == "NOVO":
+        cab = f"#{pos} 🆕 <b>R$ {p.preco_pix:.2f}</b> — {loja}"
+    elif status in ("BAIXOU", "SUBIU"):
+        icone = "📉 BAIXOU" if status == "BAIXOU" else "📈 SUBIU"
+        cab = f"#{pos} • {icone}: R$ {antes:.2f} → <b>R$ {p.preco_pix:.2f}</b> — {loja}"
+    else:
+        cab = f"#{pos} <b>R$ {p.preco_pix:.2f}</b> — {loja}"
+    return (f"{cab}\n   <a href=\"{html.escape(p.url, quote=True)}\">{html.escape(_resumir(p.titulo))}</a>")
 
 
-def formatar_top_mudancas(mudancas: list, indisponiveis: list = None, tamanho_top: int = 5) -> str:
-    """Mensagem só com os itens do Top que mudaram, mantendo a posição real (#1..#N)."""
-    linhas = [f"🏆 <b>Top {tamanho_top} — DDR4 16GB (1x16, desktop)</b>", ""]
-    for pos, p, status, antes in mudancas:
-        if status == "NOVO":
-            cabecalho = f"#{pos} 🆕 <b>R$ {p.preco_pix:.2f}</b> — {html.escape(p.loja)}"
-        else:
-            cabecalho = (f"#{pos} • {_ROTULO[status]}: R$ {antes:.2f} → "
-                         f"<b>R$ {p.preco_pix:.2f}</b> — {html.escape(p.loja)}")
-        linhas.append(f"{cabecalho}\n"
-                      f'   <a href="{html.escape(p.url, quote=True)}">{html.escape(_resumir(p.titulo))}</a>')
+def formatar_tops(secoes: list, indisponiveis: list = None) -> str:
+    """secoes: [(titulo, [(pos, produto, status, antes)])]. Sempre lista completa, com posição real."""
+    linhas = []
+    for titulo, itens in secoes:
+        if linhas:
+            linhas.append("")
+        linhas.append(f"🏆 <b>{html.escape(titulo)}</b> — DDR4 16GB 3200MHz (1x16, desktop)")
+        if not itens:
+            linhas.append("Nenhum produto encontrado nesta rodada.")
+        for pos, p, status, antes in itens:
+            linhas.append(_linha_item(pos, p, status, antes))
     if indisponiveis:
         linhas += ["", "⚠️ Indisponíveis nesta rodada: " + ", ".join(html.escape(x) for x in indisponiveis)]
+    return "\n".join(linhas)
+
+
+def formatar_ofertas(ofertas: list) -> str:
+    """ofertas: [(produto, media, dias)] — queda forte frente à média histórica."""
+    linhas = ["💡 <b>Possível oferta!</b> Preço bem abaixo da média recente", ""]
+    for p, media, dias in ofertas:
+        queda = (1 - p.preco_pix / media) * 100
+        linhas.append(f"<b>R$ {p.preco_pix:.2f}</b> (média R$ {media:.2f} em {dias} dia(s), −{queda:.1f}%) — "
+                      f"{html.escape(p.loja)}\n   <a href=\"{html.escape(p.url, quote=True)}\">"
+                      f"{html.escape(_resumir(p.titulo))}</a>")
     return "\n".join(linhas)
 
 def sanitizar_token(raw: str) -> str:

@@ -12,6 +12,7 @@ class Produto:
     disponivel: bool = True
     kit: str = ""                     # "2x8gb" | "1x16gb"
     tipo: str = ""                    # "desktop" | "notebook"
+    marca: str = ""                   # uma das marcas de config.MARCAS (ou vazio)
 
     def to_dict(self) -> dict:
         return asdict(self)

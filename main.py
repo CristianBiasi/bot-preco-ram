@@ -2,6 +2,7 @@
 import argparse
 import logging
 import sys
+from datetime import datetime, timezone
 
 import config
 import filters
@@ -11,13 +12,28 @@ from scrapers import TODOS
 from scrapers.amazon import eh_nacional
 
 
+def _selecionar(ordenados, n, predicado=None):
+    """Primeiros N (já ordenados por preço) que passam no predicado, pulando importados da Amazon."""
+    out = []
+    for p in ordenados:
+        if len(out) >= n:
+            break
+        if predicado and not predicado(p):
+            continue
+        if config.APENAS_NACIONAL and p.loja == "Amazon BR" and not eh_nacional(p.url):
+            continue
+        out.append(p)
+    return out
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true",
-                    help="mostra alertas no terminal; não envia Telegram nem grava histórico")
+                    help="mostra mensagens no terminal; não envia Telegram nem grava histórico")
     args = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     log = logging.getLogger("main")
+    hoje = datetime.now(timezone.utc).date().isoformat()
 
     historico = storage.carregar()
     candidatos = []
@@ -34,19 +50,21 @@ def main(argv=None) -> int:
             indisponiveis.append(cls.loja)
             continue
         validos = [p for p in (filters.classificar(x) for x in produtos) if p]
-        log.info("[%s] %d extraídos, %d DDR4 16GB em estoque", cls.loja, len(produtos), len(validos))
+        log.info("[%s] %d extraídos, %d válidos (DDR4 16GB %s)", cls.loja, len(produtos), len(validos),
+                 f"{config.FREQUENCIA_MHZ}MHz" if config.APENAS_FREQUENCIA else "")
         if validos:
             log.info("[%s] menor preço: R$ %.2f (%s)", cls.loja, min(p.preco_pix for p in validos),
                      min(validos, key=lambda p: p.preco_pix).titulo[:60])
         candidatos += validos
 
-    alertas = 0
     unicos = {}
     for p in candidatos:   # dedupe por URL (anúncios repetidos), mantém o menor preço
         if p.url not in unicos or p.preco_pix < unicos[p.url].preco_pix:
             unicos[p.url] = p
     ordenados = sorted(unicos.values(), key=lambda x: x.preco_pix)
 
+    # --- 1) Alertas de PRECO_ALVO ---
+    alertas = 0
     for p in ordenados:
         ultimo = historico.get(p.url)
         if not filters.deve_alertar(p, ultimo):
@@ -62,35 +80,57 @@ def main(argv=None) -> int:
         else:
             log.error("alerta não enviado (%s); histórico não atualizado", p.url)
 
-    top_mudou = False
-    if config.ENVIAR_TOP_N:
-        top = []
-        for p in ordenados:   # segue a lista até completar TOP_N, pulando importados da Amazon
-            if len(top) >= config.TOP_N:
-                break
+    # --- 2) Possíveis ofertas (queda forte vs. média histórica) ---
+    if config.ENVIAR_OFERTAS:
+        ofertas_estado = historico.setdefault(storage.CHAVE_OFERTAS, {})
+        novas = []
+        for p in ordenados:
+            media, dias = storage.media_anterior(historico, p.url, hoje)
+            if not filters.eh_possivel_oferta(p.preco_pix, media, dias):
+                ofertas_estado.pop(p.url, None)   # voltou ao normal: pode alertar de novo no futuro
+                continue
+            ja = ofertas_estado.get(p.url)
+            if ja is not None and p.preco_pix >= ja * 0.97:
+                continue   # já avisado nesse patamar
             if config.APENAS_NACIONAL and p.loja == "Amazon BR" and not eh_nacional(p.url):
                 continue
-            top.append(p)
-        if not top:
+            novas.append((p, media, dias))
+        if novas:
+            msg = notifier.formatar_ofertas(novas)
+            if args.dry_run:
+                print("\n[DRY-RUN] POSSÍVEIS OFERTAS\n" + msg)
+            elif notifier.enviar(msg):
+                for p, _, _ in novas:
+                    ofertas_estado[p.url] = p.preco_pix
+            else:
+                log.error("mensagem de ofertas não enviada")
+
+    # --- 3) Top N (geral + marcas), sempre completo a cada rodada ---
+    top_enviado = False
+    if config.ENVIAR_TOP_N:
+        top_geral = _selecionar(ordenados, config.TOP_N)
+        top_marcas = _selecionar(ordenados, config.TOP_N, lambda p: bool(p.marca))
+        if not top_geral:
             log.warning("Top %d vazio (nenhum produto válido); estado anterior mantido", config.TOP_N)
         else:
-            mudancas = storage.comparar_top(historico.get(storage.CHAVE_TOP), top)
-            if not mudancas:
-                log.info("Top %d sem alterações", config.TOP_N)
-                print(f"Top {config.TOP_N} sem alterações") if args.dry_run else None
+            secoes = [
+                (f"Top {len(top_geral)} menores preços", storage.comparar_top(
+                    historico.get(storage.CHAVE_TOP), top_geral)),
+                (f"Top {config.TOP_N} melhores marcas ({', '.join(config.MARCAS_NOMES)})", storage.comparar_top(
+                    historico.get(storage.CHAVE_TOP_MARCAS), top_marcas)),
+            ]
+            msg = notifier.formatar_tops(secoes, indisponiveis)
+            if args.dry_run:
+                print("\n[DRY-RUN] TOP\n" + msg)
+            elif notifier.enviar(msg):
+                top_enviado = True
+                historico[storage.CHAVE_TOP] = {p.url: p.preco_pix for p in top_geral}
+                historico[storage.CHAVE_TOP_MARCAS] = {p.url: p.preco_pix for p in top_marcas}
             else:
-                # rodapé de lojas indisponíveis só entra porque a mensagem será realmente enviada
-                msg = notifier.formatar_top_mudancas(mudancas, indisponiveis, len(top))
-                if args.dry_run:
-                    print("\n[DRY-RUN] TOP (apenas alterações)\n" + msg)
-                elif notifier.enviar(msg):
-                    top_mudou = True
-                else:
-                    log.error("mensagem Top %d não enviada; estado anterior mantido", config.TOP_N)
-            if top_mudou:
-                historico[storage.CHAVE_TOP] = {p.url: p.preco_pix for p in top}
+                log.error("mensagem Top não enviada; estado anterior mantido")
 
-    if not args.dry_run and (alertas or top_mudou):
+    if not args.dry_run:
+        storage.registrar_precos(historico, ordenados, hoje)
         storage.salvar(historico)
     log.info("fim: %d candidatos, %d alertas (preço alvo R$ %.2f)%s", len(candidatos), alertas,
              config.PRECO_ALVO, " [dry-run]" if args.dry_run else "")

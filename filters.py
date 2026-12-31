@@ -49,6 +49,21 @@ def detectar_kit(titulo: str) -> Optional[str]:
     return None
 
 
+def detectar_marca(titulo: str) -> str:
+    t = _normalizar_texto(titulo)
+    for nome, termos in config.MARCAS.items():
+        if any(re.search(r"(?<![a-z0-9])" + re.escape(x) + r"(?![a-z0-9])", t) for x in termos):
+            return nome
+    return ""
+
+
+def eh_possivel_oferta(preco: float, media, dias: int) -> bool:
+    """Preco >= QUEDA_OFERTA_PERCENT% abaixo da média histórica (mínimo MIN_DIAS_MEDIA dias de dados)."""
+    if not media or dias < config.MIN_DIAS_MEDIA:
+        return False
+    return preco <= media * (1 - config.QUEDA_OFERTA_PERCENT / 100)
+
+
 def classificar(p: Produto) -> Optional[Produto]:
     """Devolve o produto classificado (kit/tipo) ou None se não passa nos filtros."""
     t = _normalizar_texto(p.titulo)
@@ -66,8 +81,11 @@ def classificar(p: Produto) -> Optional[Produto]:
         return None
     if config.APENAS_1X16 and kit != "1x16gb":
         return None
+    if config.APENAS_FREQUENCIA and not re.search(rf"(?<!\d){config.FREQUENCIA_MHZ}(?!\d)", t):
+        return None
     p.kit = kit
     p.tipo = tipo
+    p.marca = detectar_marca(p.titulo)
     return p
 
 

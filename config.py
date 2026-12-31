@@ -26,9 +26,31 @@ HISTORICO_PATH = os.getenv("HISTORICO_PATH", "historico.json")
 TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN", "").strip()
 CHAT_ID = os.getenv("CHAT_ID", "").strip().strip('"').strip("'").strip()
 
-# --- Resumo Top N a cada rodada ---
+# --- Resumo Top N a cada rodada (sempre enviado completo) ---
 ENVIAR_TOP_N = os.getenv("ENVIAR_TOP_N", "1") == "1"
 TOP_N = int(_float("TOP_N", 5))
+# Marcas consideradas no Top de marcas: nome exibido -> trechos (normalizados) procurados no título
+MARCAS = {
+    "Kingston": ("kingston",),
+    "Corsair": ("corsair",),
+    "XPG": ("xpg",),
+    "G.Skill": ("g.skill", "g skill", "gskill"),
+    "Crucial": ("crucial",),
+    "TeamGroup": ("teamgroup", "team group", "t-force", "tforce"),
+    "GeIL": ("geil",),
+    "Patriot": ("patriot",),
+}
+MARCAS_NOMES = list(MARCAS)
+
+# --- Frequência ---
+APENAS_FREQUENCIA = os.getenv("APENAS_3200", "1") == "1"
+FREQUENCIA_MHZ = int(_float("FREQUENCIA_MHZ", 3200))
+
+# --- Possível oferta: queda vs. média histórica de preço ---
+ENVIAR_OFERTAS = os.getenv("ENVIAR_OFERTAS", "1") == "1"
+QUEDA_OFERTA_PERCENT = _float("QUEDA_OFERTA_PERCENT", 7.0)   # ex.: média 700 -> alerta a partir de ~651
+DIAS_HISTORICO_PRECO = int(_float("DIAS_HISTORICO_PRECO", 14))
+MIN_DIAS_MEDIA = int(_float("MIN_DIAS_MEDIA", 3))            # dias de histórico necessários p/ calcular média
 
 # --- Escopo da busca ---
 APENAS_DESKTOP = os.getenv("APENAS_DESKTOP", "1") == "1"   # exclui SO-DIMM/notebook
