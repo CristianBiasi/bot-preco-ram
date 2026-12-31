@@ -11,9 +11,17 @@ from models import Produto
 log = logging.getLogger("notifier")
 
 
+def _detalhe_cupom(p: Produto) -> str:
+    if p.cupom and p.preco_sem_cupom:
+        return f" (🎟️ cupom {html.escape(p.cupom)}, sem cupom R$ {p.preco_sem_cupom:.2f})"
+    if p.cupom:
+        return f" (🎟️ cupom {html.escape(p.cupom)})"
+    return ""
+
+
 def formatar(p: Produto, anterior: float = None) -> str:
     linhas = [f"🔥 <b>{html.escape(p.loja)}</b> — {html.escape(p.titulo)}",
-              f"💰 <b>R$ {p.preco_pix:.2f}</b> à vista"
+              f"💰 <b>R$ {p.preco_pix:.2f}</b> à vista" + _detalhe_cupom(p)
               + (f" (cheio R$ {p.preco_cheio:.2f})" if p.preco_cheio else ""),
               f"📦 {p.kit} · {p.tipo}"]
     if anterior:
@@ -28,13 +36,14 @@ def _resumir(titulo: str, limite: int = 70) -> str:
 
 def _linha_item(pos: int, p: Produto, status: str, antes) -> str:
     loja = html.escape(p.loja)
+    cupom = _detalhe_cupom(p)
     if status == "NOVO":
-        cab = f"#{pos} 🆕 <b>R$ {p.preco_pix:.2f}</b> — {loja}"
+        cab = f"#{pos} 🆕 <b>R$ {p.preco_pix:.2f}</b>{cupom} — {loja}"
     elif status in ("BAIXOU", "SUBIU"):
         icone = "📉 BAIXOU" if status == "BAIXOU" else "📈 SUBIU"
-        cab = f"#{pos} • {icone}: R$ {antes:.2f} → <b>R$ {p.preco_pix:.2f}</b> — {loja}"
+        cab = f"#{pos} • {icone}: R$ {antes:.2f} → <b>R$ {p.preco_pix:.2f}</b>{cupom} — {loja}"
     else:
-        cab = f"#{pos} <b>R$ {p.preco_pix:.2f}</b> — {loja}"
+        cab = f"#{pos} <b>R$ {p.preco_pix:.2f}</b>{cupom} — {loja}"
     return (f"{cab}\n   <a href=\"{html.escape(p.url, quote=True)}\">{html.escape(_resumir(p.titulo))}</a>")
 
 
@@ -67,7 +76,8 @@ def formatar_ofertas(ofertas: list) -> str:
     linhas = ["💡 <b>Possível oferta!</b> Preço bem abaixo da média recente", ""]
     for p, media, dias in ofertas:
         queda = (1 - p.preco_pix / media) * 100
-        linhas.append(f"<b>R$ {p.preco_pix:.2f}</b> (média R$ {media:.2f} em {dias} dia(s), −{queda:.1f}%) — "
+        linhas.append(f"<b>R$ {p.preco_pix:.2f}</b>{_detalhe_cupom(p)} "
+                      f"(média R$ {media:.2f} em {dias} dia(s), −{queda:.1f}%) — "
                       f"{html.escape(p.loja)}\n   <a href=\"{html.escape(p.url, quote=True)}\">"
                       f"{html.escape(_resumir(p.titulo))}</a>")
     return "\n".join(linhas)

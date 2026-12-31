@@ -4,7 +4,7 @@ from typing import List
 from bs4 import BeautifulSoup
 
 from models import Produto
-from scrapers.base import Scraper, parse_preco
+from scrapers.base import Scraper, aplicar_desconto_cupom, parse_preco
 
 
 class Amazon(Scraper):
@@ -27,9 +27,14 @@ class Amazon(Scraper):
             texto = c.get_text(" ", strip=True).lower()
             disp = "indisponível" not in texto and "indisponivel" not in texto
             cheio = parse_preco(cheio_el.get_text()) if cheio_el else None
-            if cheio is not None and cheio < preco:   # pre�o unit�rio/por kit, n�o � o cheio
+            if cheio is not None and cheio < preco:   # preço unitário/por kit, não é o cheio
                 cheio = None
-            out.append(Produto(self.loja, titulo, preco, f"https://www.amazon.com.br/dp/{asin}", cheio, disp))
+            cupom_el = c.select_one(".s-coupon-unclipped")
+            cupom, sem_cupom = "", None
+            if cupom_el and "cupom" in cupom_el.get_text().lower():
+                preco, cupom, sem_cupom = aplicar_desconto_cupom(preco, "", cupom_el.get_text(" ", strip=True))
+            out.append(Produto(self.loja, titulo, preco, f"https://www.amazon.com.br/dp/{asin}", cheio, disp,
+                               cupom=cupom, preco_sem_cupom=sem_cupom))
         return out
 
     def _coletar(self) -> List[Produto]:
@@ -47,9 +52,9 @@ _MESES = {"janeiro": 1, "fevereiro": 2, "março": 3, "marco": 3, "abril": 4, "ma
 
 @lru_cache(maxsize=None)   # mesma URL (alerta + Top N) é checada uma vez por rodada
 def eh_nacional(url: str) -> bool:
-    """Checa a página do produto (só chamada p/ candidatos a alerta).
+    """Checa a página do produto (só chamada p/ candidatos a alerta/Top).
     Importado se: vendedor 'Amazon Global' ou prazo de entrega > PRAZO_MAX_ENTREGA_DIAS.
-    Em caso de erro, retorna False (n�o alerta; tenta de novo na pr�xima rodada)."""
+    Em caso de erro, retorna False (não alerta; tenta de novo na próxima rodada)."""
     import logging
     import re
     from datetime import date
@@ -77,5 +82,5 @@ def eh_nacional(url: str) -> bool:
                 return False
         return True
     except Exception as e:
-        log.warning("[Amazon BR] n�o foi poss�vel verificar origem de %s: %s", url, e)
+        log.warning("[Amazon BR] não foi possível verificar origem de %s: %s", url, e)
         return False

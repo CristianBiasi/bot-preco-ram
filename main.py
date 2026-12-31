@@ -55,6 +55,7 @@ def main(argv=None) -> int:
         if scraper.paginas_falhas:
             parciais.append(f"{cls.loja} ({scraper.paginas_falhas} pág.)")
         validos = [p for p in (filters.classificar(x) for x in produtos) if p]
+        scraper.enriquecer(validos)
         log.info("[%s] %d extraídos, %d válidos (DDR4 16GB %s)", cls.loja, len(produtos), len(validos),
                  f"{config.FREQUENCIA_MHZ}MHz" if config.APENAS_FREQUENCIA else "")
         if validos:

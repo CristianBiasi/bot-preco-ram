@@ -3,7 +3,7 @@ from typing import List
 from bs4 import BeautifulSoup
 
 from models import Produto
-from scrapers.base import Scraper, parse_preco
+from scrapers.base import Scraper, aplicar_desconto_cupom, parse_preco
 
 
 class Terabyte(Scraper):
@@ -26,7 +26,11 @@ class Terabyte(Scraper):
             if preco is None:
                 continue
             velho = c.select_one(".product-item__old-price del span")
-            juros = c.select_one(".product-item__juros")
             cheio = parse_preco(velho.get_text()) if velho else None
-            out.append(Produto(self.loja, titulo, preco, a["href"], cheio, disponivel))
+            cupom_box = c.select_one(".ratings_and_cupoms")
+            cupom, sem_cupom = "", None
+            if cupom_box and "cupom" in cupom_box.get_text().lower():
+                preco, cupom, sem_cupom = aplicar_desconto_cupom(preco, "", cupom_box.get_text(" ", strip=True))
+            out.append(Produto(self.loja, titulo, preco, a["href"], cheio, disponivel,
+                               cupom=cupom, preco_sem_cupom=sem_cupom))
         return out

@@ -41,6 +41,34 @@ def parse_preco(txt: str) -> Optional[float]:
     except ValueError:
         return None
 
+def aplicar_desconto_cupom(preco: float, codigo: str, texto: str = ""):
+    """Extrai código e desconto (% ou R$) de um selo/descrição de cupom.
+    Retorna (novo_preco, codigo_limpo, preco_sem_cupom_ou_None)."""
+    import re
+    codigo = re.sub(r"^\s*cupom\s*:?\s*", "", (codigo or "").strip(), flags=re.I).strip()
+    txt = (texto or "").strip()
+    if not codigo:
+        m_cod = re.search(r"cupom\s*:?\s*([A-Z0-9_-]{3,25})", txt, flags=re.I)
+        if m_cod and m_cod.group(1).lower() not in ("off", "pix", "desconto", "inserido", "limitados"):
+            codigo = m_cod.group(1).upper()
+
+    m_pct = re.search(r"(\d+(?:[.,]\d+)?)\s*%\s*(?:off|de\s+desconto|com\s+cupom|no\s+cupom)?", txt, flags=re.I)
+    if m_pct and ("%" in txt):
+        pct = float(m_pct.group(1).replace(",", "."))
+        if 0 < pct < 90:
+            novo = round(preco * (1 - pct / 100), 2)
+            return novo, (codigo or f"{pct:g}%"), round(preco, 2)
+
+    m_val = re.search(r"(?:ganhe|economize|desconto\s+de)\s*r\$\s*(\d+(?:[.,]\d+)?)", txt, flags=re.I)
+    if m_val:
+        val = parse_preco(m_val.group(1))
+        if val and 0 < val < preco:
+            novo = round(preco - val, 2)
+            return novo, (codigo or f"R$ {val:.2f}"), round(preco, 2)
+
+    return preco, codigo, None
+
+
 class Scraper:
     loja = ""
     url = ""
@@ -124,6 +152,10 @@ class Scraper:
 
     def _coletar(self) -> List[Produto]:
         return self.parse(self.fetch())
+
+    def enriquecer(self, produtos: List[Produto]) -> None:
+        """Hook opcional pós-filtro (ex.: buscar % de cupom só para candidatos válidos)."""
+        return None
 
     def paginar(self, url_da_pagina, primeira_html: str = None, ultima: int = None) -> List[Produto]:
         """Percorre TODAS as páginas (1..ultima, ou até vir vazia/repetida), com teto MAX_PAGINAS.

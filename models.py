@@ -13,6 +13,8 @@ class Produto:
     kit: str = ""                     # "2x8gb" | "1x16gb"
     tipo: str = ""                    # "desktop" | "notebook"
     marca: str = ""                   # uma das marcas de config.MARCAS (ou vazio)
+    cupom: str = ""                   # código ou selo do cupom (ex.: "KORUJAO", "10%")
+    preco_sem_cupom: Optional[float] = None  # preço à vista antes de aplicar o cupom
 
     def to_dict(self) -> dict:
         return asdict(self)
