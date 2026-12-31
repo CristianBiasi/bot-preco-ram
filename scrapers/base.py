@@ -4,6 +4,7 @@ import time
 from typing import List, Optional
 
 from curl_cffi import requests
+from curl_cffi.const import CurlHttpVersion
 
 import config
 from models import Produto
@@ -50,25 +51,51 @@ class Scraper:
         self.paginas_falhas = 0   # páginas extras que falharam (cobertura parcial)
         self.session = requests.Session(impersonate=config.IMPERSONATE)
 
+    def _requisitar(self, session: requests.Session, url: str, usar_http1: bool = False) -> str:
+        headers = dict(HEADERS)
+        kwargs = {"headers": headers, "timeout": config.TIMEOUT}
+        if usar_http1:
+            headers["Connection"] = "close"
+            kwargs["http_version"] = CurlHttpVersion.V1_1
+        r = session.get(url, **kwargs)
+        log.info("[%s] GET%s %s -> %s (%d bytes)",
+                 self.loja, " (fallback HTTP/1.1)" if usar_http1 else "", url, r.status_code, len(r.text))
+        baixo = r.text[:200_000].lower()
+        eh_desafio = any(m in baixo for m in _MARCADORES_BLOQUEIO)
+        if r.status_code == 403 or (r.status_code in (429, 503) and eh_desafio):
+            raise BloqueioError(f"Bloqueio WAF/IP (HTTP {r.status_code})")
+        if len(r.text) < 60_000 and eh_desafio:
+            raise BloqueioError("Página de desafio anti-bot/CAPTCHA")
+        if r.status_code != 200:
+            raise RuntimeError(f"HTTP {r.status_code}")
+        return r.text
+
     def fetch(self, url: Optional[str] = None) -> str:
         url = url or self.url
-        ultimo = None
-        for tentativa in range(1, config.RETRIES + 1):
+        # Método 1: sessão primária (HTTP/2). Fast-fail imediato em bloqueio WAF/CAPTCHA.
+        try:
+            return self._requisitar(self.session, url, usar_http1=False)
+        except BloqueioError:
+            raise
+        except Exception as e:
+            ultimo = e
+            log.warning("[%s] método primário falhou (%s)%s",
+                        self.loja, e, "; tentando fallback HTTP/1.1" if config.FALLBACK_HTTP1 else "")
+
+        # Método 2: fallback legítimo para erros transitórios (nova sessão limpa em HTTP/1.1).
+        tentativas_extras = max(0, config.RETRIES - 1)
+        for idx in range(1, tentativas_extras + 1):
+            time.sleep(2 * idx)
             try:
-                r = self.session.get(url, headers=HEADERS, timeout=config.TIMEOUT)
-                log.info("[%s] GET %s -> %s (%d bytes)", self.loja, url, r.status_code, len(r.text))
-                if r.status_code in (403, 429, 503):
-                    raise BloqueioError(f"HTTP {r.status_code}")
-                if r.status_code != 200:
-                    raise RuntimeError(f"HTTP {r.status_code}")
-                baixo = r.text[:200_000].lower()
-                if len(r.text) < 60_000 and any(m in baixo for m in _MARCADORES_BLOQUEIO):
-                    raise BloqueioError("página de desafio/captcha")
-                return r.text
-            except Exception as e:  # rede, timeout, bloqueio
+                if config.FALLBACK_HTTP1:
+                    with requests.Session(impersonate=config.IMPERSONATE) as sess_fb:
+                        return self._requisitar(sess_fb, url, usar_http1=True)
+                return self._requisitar(self.session, url, usar_http1=False)
+            except BloqueioError:
+                raise
+            except Exception as e:
                 ultimo = e
-                log.warning("[%s] tentativa %d/%d falhou: %s", self.loja, tentativa, config.RETRIES, e)
-                time.sleep(2 * tentativa)
+                log.warning("[%s] tentativa extra %d/%d falhou: %s", self.loja, idx, tentativas_extras, e)
         raise ultimo  # type: ignore[misc]
 
     def parse(self, html: str) -> List[Produto]:
@@ -84,6 +111,11 @@ class Scraper:
                 self.motivo = "0 produtos (layout mudou ou bloqueio)"
                 log.warning("[%s] 0 produtos — layout mudou ou bloqueio silencioso?", self.loja)
             return produtos
+        except BloqueioError as e:
+            self.falhou = True
+            self.motivo = str(e)[:80]
+            log.error("[%s] BLOQUEADO: %s", self.loja, e)
+            return []
         except Exception as e:
             self.falhou = True
             self.motivo = f"{type(e).__name__}: {e}"[:80]

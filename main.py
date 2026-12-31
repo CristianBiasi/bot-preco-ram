@@ -38,6 +38,7 @@ def main(argv=None) -> int:
     historico = storage.carregar()
     candidatos = []
     indisponiveis = []
+    lojas_falhas = set()
     parciais = []
     for cls in TODOS:
         scraper = cls()
@@ -48,6 +49,7 @@ def main(argv=None) -> int:
             produtos = []
             scraper.falhou = True
         if scraper.falhou:
+            lojas_falhas.add(cls.loja)
             indisponiveis.append(f"{cls.loja} ({scraper.motivo})" if scraper.motivo else cls.loja)
             continue
         if scraper.paginas_falhas:
@@ -132,8 +134,10 @@ def main(argv=None) -> int:
                 print("\n[DRY-RUN] TOP\n" + msg)
             elif notifier.enviar(msg):
                 top_enviado = True
-                historico[storage.CHAVE_TOP] = {p.url: p.preco_pix for p in top_geral}
-                historico[storage.CHAVE_TOP_MARCAS] = {p.url: p.preco_pix for p in top_marcas}
+                historico[storage.CHAVE_TOP] = storage.atualizar_top(
+                    historico.get(storage.CHAVE_TOP), top_geral, lojas_falhas)
+                historico[storage.CHAVE_TOP_MARCAS] = storage.atualizar_top(
+                    historico.get(storage.CHAVE_TOP_MARCAS), top_marcas, lojas_falhas)
             else:
                 log.error("mensagem Top não enviada; estado anterior mantido")
 

@@ -20,11 +20,11 @@ Env: `TELEGRAM_TOKEN`, `CHAT_ID` (secrets do GitHub), `PRECO_ALVO` (padrão 700)
 
 Nenhuma loja bloqueou `curl_cffi` localmente, então **nenhum fallback (Playwright/API) foi necessário**.
 
-## Riscos / fallback mínimo
-- **GitHub Actions usa IPs de datacenter**: Amazon, Pichau (Cloudflare) e KaBuM! podem devolver 403/captcha lá mesmo
-  funcionando localmente. O bot não quebra (loja vira lista vazia + log `FALHOU`/`0 produtos`).
-  Se ocorrer, alternativa mínima só para a loja afetada: runner self-hosted (IP residencial) ou proxy residencial
-  via `curl_cffi` (`proxies=`); Playwright só se a loja passar a exigir JS.
+## Riscos / fallback de transporte
+- **GitHub Actions usa IPs de datacenter (`ubuntu-latest`)**: Pichau e Terabyte (Cloudflare WAF) podem devolver `HTTP 403` por bloqueio de ASN/IP estrangeiro.
+  - Em bloqueios WAF/anti-bot (`403` ou desafio CAPTCHA), o scraper faz **fast-fail imediato** (sem *retries* inúteis nem tentativa de burlar desafio) e informa o status no rodapé do Telegram.
+  - Em **falhas transitórias** de transporte (timeout, erro de stream `HTTP/2`, reset TLS ou `HTTP 5xx`), o scraper tenta automaticamente um **segundo método** com nova sessão limpa forçando `HTTP/1.1` (`FALLBACK_HTTP1=1`).
+- **Preservação de histórico**: quando uma loja falha na rodada, o Top 5 mostra apenas preços confirmados ao vivo, mas o `historico.json` preserva os últimos preços conhecidos das lojas indisponíveis para não gerar falsos `🆕` quando voltarem.
 - Seletores da Pichau usam classes MUI com hash (casamos pelo sufixo `price_vista`/`price_total`); se mudarem, `0 produtos` aparece no log.
 - Amazon mistura anúncios patrocinados; títulos de vendedores terceiros podem ser imprecisos.
 ## Escopo e paginação

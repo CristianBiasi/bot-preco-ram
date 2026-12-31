@@ -17,6 +17,7 @@ QUEDA_MINIMA_PERCENT = _float("QUEDA_MINIMA_PERCENT", 3.0)
 TIMEOUT = int(_float("HTTP_TIMEOUT", 30))
 RETRIES = int(_float("HTTP_RETRIES", 3))
 IMPERSONATE = os.getenv("IMPERSONATE", "chrome")
+FALLBACK_HTTP1 = os.getenv("FALLBACK_HTTP1", "1") == "1"  # fallback HTTP/1.1 em erros transitórios
 MAX_PAGINAS = int(_float("MAX_PAGINAS", 60))    # teto de segurança; percorre TODAS as páginas até acabar
 
 # --- Armazenamento ---

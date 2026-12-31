@@ -31,10 +31,32 @@ def registrar(historico: dict, produto) -> None:
         "data": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }
 
-CHAVE_TOP = "top_n"                # {url: preco_pix} do último Top N geral enviado
+CHAVE_TOP = "top_n"                # {url: {"preco": float, "loja": str}} (aceita float legado)
 CHAVE_TOP_MARCAS = "top_marcas"    # idem, Top N de marcas
 CHAVE_PRECOS = "precos"            # {url: {"AAAA-MM-DD": menor preço do dia}}
 CHAVE_OFERTAS = "ofertas"          # {url: preço em que a "possível oferta" foi avisada}
+
+_DOMINIOS_LOJA = {
+    "terabyteshop.com.br": "Terabyte",
+    "kabum.com.br": "KaBuM!",
+    "pichau.com.br": "Pichau",
+    "amazon.com.br": "Amazon BR",
+}
+
+
+def _preco_salvo(valor):
+    if isinstance(valor, dict):
+        return valor.get("preco")
+    return valor
+
+
+def _loja_salva(url: str, valor) -> str:
+    if isinstance(valor, dict) and valor.get("loja"):
+        return valor["loja"]
+    for dom, nome in _DOMINIOS_LOJA.items():
+        if dom in url:
+            return nome
+    return ""
 
 
 def comparar_top(anterior, top: list) -> list:
@@ -43,7 +65,7 @@ def comparar_top(anterior, top: list) -> list:
     anterior = anterior or {}
     itens = []
     for pos, p in enumerate(top, 1):
-        antes = anterior.get(p.url)
+        antes = _preco_salvo(anterior.get(p.url))
         if antes is None:
             itens.append((pos, p, "NOVO", None))
         elif abs(antes - p.preco_pix) < 0.005:
@@ -51,6 +73,20 @@ def comparar_top(anterior, top: list) -> list:
         else:
             itens.append((pos, p, "BAIXOU" if p.preco_pix < antes else "SUBIU", antes))
     return itens
+
+
+def atualizar_top(anterior, top: list, lojas_indisponiveis=None) -> dict:
+    """Gera o novo dicionário do Top preservando itens de lojas que falharam nesta rodada."""
+    anterior = anterior or {}
+    indisp = set(lojas_indisponiveis or ())
+    novo = {p.url: {"preco": p.preco_pix, "loja": p.loja} for p in top}
+    if indisp:
+        for url, val in anterior.items():
+            if url not in novo and _loja_salva(url, val) in indisp:
+                preco = _preco_salvo(val)
+                if preco is not None:
+                    novo[url] = {"preco": preco, "loja": _loja_salva(url, val)}
+    return novo
 
 
 def registrar_precos(historico: dict, produtos: list, hoje: str) -> None:
