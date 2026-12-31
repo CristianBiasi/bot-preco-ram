@@ -22,6 +22,9 @@
     "https://www.amazon.com.br/dp/B097K3WV9J": {
       "2026-12-31": 1377.5
     },
+    "https://www.amazon.com.br/dp/B09HV84KCR": {
+      "2026-12-31": 1178.85
+    },
     "https://www.amazon.com.br/dp/B09KP15K2J": {
       "2026-12-31": 1059.36
     },
@@ -115,6 +118,9 @@
     "https://www.amazon.com.br/dp/B0HD896SBC": {
       "2026-12-31": 919.77
     },
+    "https://www.amazon.com.br/dp/B0HG5M42KB": {
+      "2026-12-31": 2106.26
+    },
     "https://www.amazon.com.br/dp/B0HGR2X9KN": {
       "2026-12-31": 913.01
     },
@@ -126,20 +132,68 @@
     },
     "https://www.kabum.com.br/produto/1078532/memoria-pcyes-rgb-16gb-3200mhz-ddr4-cl16-udimm-preto-pm163200d4br": {
       "2026-12-31": 1179.99
+    },
+    "https://www.terabyteshop.com.br/produto/40282/memoria-ddr4-rise-mode-z-16gb-3200mhz-preto-rm-d4-16g-3200z": {
+      "2026-12-31": 849.99
+    },
+    "https://www.terabyteshop.com.br/produto/42221/memoria-ddr4-rise-mode-venon-rgb-16gb-3200mhz-preto-rm-d4-16g-3200-rgb": {
+      "2026-12-31": 949.99
+    },
+    "https://www.terabyteshop.com.br/produto/42469/memoria-ddr4-spectrum-blitz-16gb-3200mhz-preto-st-rm-bz16g32c16bd4": {
+      "2026-12-31": 939.99
+    },
+    "https://www.terabyteshop.com.br/produto/45101/memoria-ddr4-rise-mode-aura-16gb-argb-3200mhz-cl19-preta-rm-d4ab-16g-3200argb": {
+      "2026-12-31": 899.99
+    },
+    "https://www.terabyteshop.com.br/produto/45102/memoria-ddr4-rise-mode-aura-16gb-argb-3200mhz-cl19-branca-rm-d4aw-16g-3200argb": {
+      "2026-12-31": 1099.99
+    },
+    "https://www.terabyteshop.com.br/produto/45196/memoria-gamer-ddr4-synex-frame-rgb-d4-onyx-16gb-3200mhz-cl22-preto-sx-fr4r-16-3200-bk-c22": {
+      "2026-12-31": 799.99
     }
   },
   "top_marcas": {
-    "https://www.amazon.com.br/dp/B07W8ZDDKT": 1426.94,
-    "https://www.amazon.com.br/dp/B0C69STKZH": 1326.44,
-    "https://www.amazon.com.br/dp/B0C6HW8M89": 1548.93,
-    "https://www.amazon.com.br/dp/B0CKJ7ZSFZ": 1543.75,
-    "https://www.kabum.com.br/produto/1078362/memoria-patriot-viper-elite-ii-16gb-3200mhz-ddr4-cl18-vermelho-e-preto-pve2416g320c8": 1061.1
+    "https://www.amazon.com.br/dp/B07W8ZDDKT": {
+      "loja": "Amazon BR",
+      "preco": 1426.94
+    },
+    "https://www.amazon.com.br/dp/B0C69STKZH": {
+      "loja": "Amazon BR",
+      "preco": 1326.44
+    },
+    "https://www.amazon.com.br/dp/B0C6HW8M89": {
+      "loja": "Amazon BR",
+      "preco": 1548.93
+    },
+    "https://www.amazon.com.br/dp/B0CKJ7ZSFZ": {
+      "loja": "Amazon BR",
+      "preco": 1543.75
+    },
+    "https://www.kabum.com.br/produto/1078362/memoria-patriot-viper-elite-ii-16gb-3200mhz-ddr4-cl18-vermelho-e-preto-pve2416g320c8": {
+      "loja": "KaBuM!",
+      "preco": 1061.1
+    }
   },
   "top_n": {
-    "https://www.amazon.com.br/dp/B0D4VQMLTX": 999.0,
-    "https://www.amazon.com.br/dp/B0FN8GRNJ5": 930.4,
-    "https://www.amazon.com.br/dp/B0G2KLT622": 899.0,
-    "https://www.amazon.com.br/dp/B0H51C75FN": 902.49,
-    "https://www.amazon.com.br/dp/B0HVQWGVM7": 989.99
+    "https://www.amazon.com.br/dp/B0G2KLT622": {
+      "loja": "Amazon BR",
+      "preco": 899.0
+    },
+    "https://www.amazon.com.br/dp/B0H51C75FN": {
+      "loja": "Amazon BR",
+      "preco": 902.49
+    },
+    "https://www.terabyteshop.com.br/produto/40282/memoria-ddr4-rise-mode-z-16gb-3200mhz-preto-rm-d4-16g-3200z": {
+      "loja": "Terabyte",
+      "preco": 849.99
+    },
+    "https://www.terabyteshop.com.br/produto/45101/memoria-ddr4-rise-mode-aura-16gb-argb-3200mhz-cl19-preta-rm-d4ab-16g-3200argb": {
+      "loja": "Terabyte",
+      "preco": 899.99
+    },
+    "https://www.terabyteshop.com.br/produto/45196/memoria-gamer-ddr4-synex-frame-rgb-d4-onyx-16gb-3200mhz-cl22-preto-sx-fr4r-16-3200-bk-c22": {
+      "loja": "Terabyte",
+      "preco": 799.99
+    }
   }
 }
