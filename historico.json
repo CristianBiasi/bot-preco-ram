@@ -37,7 +37,7 @@
     },
     "https://www.amazon.com.br/dp/B0C69STKZH": {
       "2026-12-31": 1326.44,
-      "2027-01-01": 1326.44
+      "2027-01-01": 1140.0
     },
     "https://www.amazon.com.br/dp/B0C6HW8M89": {
       "2026-12-31": 1548.93,
@@ -89,6 +89,9 @@
     "https://www.amazon.com.br/dp/B0DGJJL9YJ": {
       "2026-12-31": 1550.86,
       "2027-01-01": 1590.57
+    },
+    "https://www.amazon.com.br/dp/B0DK51L4GZ": {
+      "2027-01-01": 1089.9
     },
     "https://www.amazon.com.br/dp/B0DKQDKZQ1": {
       "2027-01-01": 786.89
@@ -206,7 +209,7 @@
     },
     "https://www.amazon.com.br/dp/B0C69STKZH": {
       "loja": "Amazon BR",
-      "preco": 1326.44
+      "preco": 1140.0
     },
     "https://www.amazon.com.br/dp/B0CGLWRFQK": {
       "loja": "Amazon BR",
@@ -226,9 +229,9 @@
       "loja": "Amazon BR",
       "preco": 999.0
     },
-    "https://www.amazon.com.br/dp/B0DKQDKZQ1": {
+    "https://www.amazon.com.br/dp/B0D4VQTNP7": {
       "loja": "Amazon BR",
-      "preco": 786.89
+      "preco": 1006.9
     },
     "https://www.amazon.com.br/dp/B0FN8GRNJ5": {
       "loja": "Amazon BR",
